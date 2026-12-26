@@ -1,0 +1,331 @@
+```html
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>מתכנן מסלול ולוגיסטיקה לאולטרה | Ultra Planner</title>
+
+  <!-- PWA / Web App Manifest & Mobile App Support -->
+  <meta name="theme-color" content="#0f766e" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="UltraPlanner" />
+  <link id="apple-touch-icon-link" rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 192 192'%3E%3Crect width='192' height='192' rx='40' fill='%230f766e'/%3E%3Cpath d='M28 138l42-68 30 44 24-30 40 54H28z' fill='none' stroke='%23ffffff' stroke-width='12' stroke-linejoin='round' stroke-linecap='round'/%3E%3Ccircle cx='138' cy='54' r='12' fill='%23f59e0b'/%3E%3C/svg%3E" />
+  <link id="app-manifest-link" rel="manifest" href="data:application/manifest+json;charset=utf-8,%7B%22name%22%3A%22%D7%9E%D7%AA%D7%9B%D7%A0%D7%9F%20%D7%9E%D7%A1%D7%9C%D7%95%D7%9C%20%D7%95%D7%9C%D7%95%D7%92%D7%99%D7%A1%D7%98%D7%99%D7%A7%D7%94%20%D7%9C%D7%90%D7%95%D7%9C%D7%98%D7%A8%D7%94%22%2C%22short_name%22%3A%22UltraPlanner%22%2C%22display%22%3A%22standalone%22%2C%22dir%22%3A%22rtl%22%2C%22lang%22%3A%22he%22%2C%22theme_color%22%3A%22%230f766e%22%2C%22background_color%22%3A%22%23f8fafc%22%7D" />
+
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <!-- Google Fonts: Heebo & Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Heebo:wght@400;500;600;700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+
+  <!-- Leaflet CSS & JS CDN -->
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="" />
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
+
+  <style>
+    body {
+      font-family: 'Heebo', 'Inter', system-ui, -apple-system, sans-serif;
+    }
+    #map {
+      height: 500px;
+      width: 100%;
+      z-index: 10;
+    }
+    @media (max-width: 640px) {
+      #map {
+        height: 360px;
+      }
+    }
+    .table-scroll::-webkit-scrollbar {
+      height: 8px;
+    }
+    .table-scroll::-webkit-scrollbar-track {
+      background: #f1f5f9;
+      border-radius: 9999px;
+    }
+    .table-scroll::-webkit-scrollbar-thumb {
+      background: #94a3b8;
+      border-radius: 9999px;
+    }
+    .table-scroll::-webkit-scrollbar-thumb:hover {
+      background: #64748b;
+    }
+    .num {
+      font-variant-numeric: tabular-nums;
+    }
+    .waypoint-pin {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      width: 26px;
+      height: 26px;
+      border-radius: 9999px;
+      background: #0f172a;
+      color: #f8fafc;
+      border: 2.5px solid #f59e0b;
+      font-size: 11px;
+      font-weight: 800;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.4);
+    }
+  </style>
+</head>
+<body class="bg-slate-100 text-slate-900 min-h-screen flex flex-col">
+
+  <!-- Toast Notification (No alert/confirm) -->
+  <div id="toast" class="fixed bottom-5 left-5 z-50 hidden items-center gap-2 rounded-xl bg-slate-900 text-white px-4 py-3 text-sm font-medium shadow-2xl border border-slate-700 transition-all">
+    <span id="toast-dot" class="h-2.5 w-2.5 rounded-full bg-emerald-400"></span>
+    <span id="toast-msg">נשמר</span>
+  </div>
+
+  <!-- Header -->
+  <header class="sticky top-0 z-40 bg-slate-900 text-white border-b border-slate-800 shadow-lg">
+    <div class="mx-auto max-w-7xl px-4 py-3 sm:px-6 flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
+      <div class="flex items-center gap-3">
+        <div class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-emerald-500 to-teal-600 shadow-md">
+          <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M3 17l6-10 4 6 3-4 5 8H3z" />
+          </svg>
+        </div>
+        <div>
+          <h1 class="text-lg sm:text-xl font-bold tracking-tight">מתכנן מסלול ולוגיסטיקה לאולטרה</h1>
+          <p class="text-xs text-slate-400">מפה טופוגרפית • נקודות ציון (&lt;wpt&gt;) • ציוד • תזונה יומית • משקל נישא</p>
+        </div>
+      </div>
+
+      <!-- Global Actions -->
+      <div class="flex flex-wrap items-center gap-2">
+        <span id="save-indicator" class="inline-flex items-center gap-1.5 rounded-full bg-emerald-500/15 border border-emerald-400/30 px-3 py-1.5 text-xs font-medium text-emerald-300">
+          <span class="h-2 w-2 rounded-full bg-emerald-400"></span>
+          <span id="save-text">נשמר אוטומטית</span>
+        </span>
+
+        <button type="button" onclick="openInstallModal()" class="inline-flex items-center gap-1.5 rounded-xl bg-teal-600 hover:bg-teal-500 border border-teal-500/40 px-3.5 py-2 text-xs font-semibold text-white transition">
+          <span>📲</span> התקן כאפליקציה
+        </button>
+
+        <button type="button" onclick="exportJSON()" class="inline-flex items-center gap-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 px-3.5 py-2 text-xs font-semibold text-white transition">
+          <span>⬇️</span> ייצוא JSON
+        </button>
+
+        <label class="inline-flex cursor-pointer items-center gap-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 px-3.5 py-2 text-xs font-semibold text-white transition">
+          <span>⬆️</span> ייבוא JSON
+          <input id="import-json-input" type="file" accept=".json,application/json" class="hidden" onchange="importJSON(event)" />
+        </label>
+
+        <button type="button" onclick="requestReset()" class="inline-flex items-center gap-1.5 rounded-xl bg-rose-600/90 hover:bg-rose-500 px-3.5 py-2 text-xs font-semibold text-white transition">
+          <span>↺</span> איפוס
+        </button>
+      </div>
+    </div>
+
+    <!-- Navigation Tabs -->
+    <nav class="mx-auto max-w-7xl px-4 sm:px-6 flex gap-1 overflow-x-auto border-t border-slate-800/80">
+      <button type="button" data-tab="map" class="tab-btn whitespace-nowrap px-4 py-3 text-sm font-semibold border-b-2 border-emerald-400 text-emerald-300 transition">
+        🗺️ מפה טופוגרפית ו-GPX
+      </button>
+      <button type="button" data-tab="segments" class="tab-btn whitespace-nowrap px-4 py-3 text-sm font-medium border-b-2 border-transparent text-slate-300 hover:text-white transition">
+        📏 מקטעים (Segments)
+      </button>
+      <button type="button" data-tab="gear" class="tab-btn whitespace-nowrap px-4 py-3 text-sm font-medium border-b-2 border-transparent text-slate-300 hover:text-white transition">
+        🎒 ציוד (Gear)
+      </button>
+      <button type="button" data-tab="food" class="tab-btn whitespace-nowrap px-4 py-3 text-sm font-medium border-b-2 border-transparent text-slate-300 hover:text-white transition">
+        🥜 תזונה יומית וסיכום
+      </button>
+      <button type="button" data-tab="logistics" class="tab-btn whitespace-nowrap px-4 py-3 text-sm font-medium border-b-2 border-transparent text-slate-300 hover:text-white transition">
+        💧 מים, מזון ומשקל נישא
+      </button>
+    </nav>
+  </header>
+
+  <!-- Inline Reset Confirmation Modal (No confirm()) -->
+  <div id="reset-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/60 p-4">
+    <div class="w-full max-w-sm rounded-2xl bg-white p-6 shadow-2xl border border-slate-200 space-y-4">
+      <h3 class="text-base font-bold text-slate-900">איפוס נתונים לברירת מחדל</h3>
+      <p class="text-sm text-slate-600">האם למחוק את כל השינויים השמורים ב-localStorage ולחזור לנתוני ברירת המחדל?</p>
+      <div class="flex justify-end gap-2">
+        <button type="button" onclick="closeResetModal()" class="rounded-xl bg-slate-100 hover:bg-slate-200 px-4 py-2 text-xs font-semibold text-slate-800 transition">ביטול</button>
+        <button type="button" onclick="confirmReset()" class="rounded-xl bg-rose-600 hover:bg-rose-500 px-4 py-2 text-xs font-semibold text-white transition">אפס הכול</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- PWA Install / Update Instructions Modal -->
+  <div id="install-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/60 p-4">
+    <div class="w-full max-w-md rounded-2xl bg-white p-6 shadow-2xl border border-slate-200 space-y-4">
+      <div class="flex items-center justify-between gap-2">
+        <h3 class="text-base font-bold text-slate-900">התקנה כאפליקציה ועדכון קוד</h3>
+        <button type="button" onclick="closeInstallModal()" class="rounded-lg px-2 py-1 text-slate-400 hover:bg-slate-100 hover:text-slate-700">✕</button>
+      </div>
+      <div class="space-y-3 text-sm text-slate-700 leading-relaxed">
+        <div class="rounded-xl bg-slate-50 border border-slate-200 p-3">
+          <div class="font-bold text-slate-900 mb-1">💻 מחשב (Chrome / Edge):</div>
+          <div>תפריט 3 הנקודות ← <strong>העברה, שמירה ושיתוף</strong> ← <strong>יצירת קיצור דרך</strong> ← סמן <strong>פתיחה כחלון</strong>. לעדכון קוד: פשוט דרוס את אותו קובץ <code>ultra_planner.html</code> באותו מיקום.</div>
+        </div>
+        <div class="rounded-xl bg-teal-50 border border-teal-200 p-3">
+          <div class="font-bold text-teal-950 mb-1">📱 טלפון (Android / iPhone):</div>
+          <div>כשהקובץ מאוחסן בכתובת קבועה (למשל GitHub Pages): באנדרואיד לחץ <strong>הוסף למסך הבית</strong>; באייפון לחץ <strong>שיתוף ← הוסף למסך הבית</strong>. כל עדכון לקוד יופיע אוטומטית בלי התקנה מחדש.</div>
+        </div>
+      </div>
+      <div class="flex flex-wrap justify-end gap-2 pt-1">
+        <button type="button" id="pwa-prompt-btn" onclick="triggerInstallPrompt()" class="hidden rounded-xl bg-teal-600 hover:bg-teal-500 px-4 py-2 text-xs font-semibold text-white transition">התקן עכשיו</button>
+        <button type="button" onclick="closeInstallModal()" class="rounded-xl bg-slate-900 hover:bg-slate-800 px-4 py-2 text-xs font-semibold text-white transition">סגור</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Main Content -->
+  <main class="mx-auto w-full max-w-7xl flex-1 px-4 py-6 sm:px-6 space-y-6">
+
+    <!-- ===================== TAB 1: MAP & GPX ===================== -->
+    <section id="tab-map" class="tab-panel space-y-4">
+      <div class="rounded-2xl bg-white border border-slate-200 shadow-sm p-4 flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
+        <div class="flex flex-wrap items-center gap-2.5">
+          <label class="inline-flex cursor-pointer items-center gap-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition">
+            <span>📁</span> העלאת קובץ GPX
+            <input id="gpx-upload-input" type="file" accept=".gpx,application/gpx+xml,text/xml" class="hidden" onchange="handleGPXUpload(event)" />
+          </label>
+          <button type="button" onclick="syncSegmentsFromWaypoints(true)" class="rounded-xl bg-amber-500 hover:bg-amber-400 px-3.5 py-2.5 text-sm font-semibold text-slate-950 shadow-sm transition">
+            ↻ סנכרן מקטעים מנקודות ציון (&lt;wpt&gt;)
+          </button>
+          <button type="button" onclick="fitMapView()" class="rounded-xl bg-slate-100 hover:bg-slate-200 border border-slate-300 px-3.5 py-2.5 text-sm font-medium text-slate-800 transition">
+            מרכז מפה
+          </button>
+          <button type="button" id="clear-gpx-btn" onclick="clearGPX()" class="hidden rounded-xl bg-rose-50 hover:bg-rose-100 border border-rose-200 px-3.5 py-2.5 text-sm font-medium text-rose-700 transition">
+            נקה GPX
+          </button>
+        </div>
+
+        <!-- Map Layer Switcher -->
+        <div class="flex flex-wrap items-center gap-2">
+          <span class="text-xs font-semibold text-slate-500">שכבת מפה:</span>
+          <button type="button" id="layer-btn-topo" onclick="setMapLayer('topo')" class="rounded-xl px-3 py-1.5 text-xs font-semibold border transition bg-emerald-600 text-white border-emerald-600">
+            OpenTopoMap
+          </button>
+          <button type="button" id="layer-btn-ihm" onclick="setMapLayer('ihm')" class="rounded-xl px-3 py-1.5 text-xs font-semibold border transition bg-white text-slate-700 border-slate-300 hover:bg-slate-50">
+            Israel Hiking Map
+          </button>
+          <button type="button" id="layer-btn-osm" onclick="setMapLayer('osm')" class="rounded-xl px-3 py-1.5 text-xs font-semibold border transition bg-white text-slate-700 border-slate-300 hover:bg-slate-50">
+            OpenStreetMap
+          </button>
+        </div>
+      </div>
+
+      <!-- Parsing Rule Banner -->
+      <div class="rounded-2xl bg-slate-900 text-white border border-slate-800 px-4 py-3 flex flex-wrap items-center justify-between gap-2 text-xs">
+        <div>
+          <strong class="text-amber-300">כלל פרסור GPX קפדני:</strong>
+          תגיות <code class="text-emerald-300">&lt;trkpt&gt;</code> ו-<code class="text-emerald-300">&lt;rtept&gt;</code> משמשות אך ורק לקו המסלול, מרחק וגובה.
+          רק תגיות <code class="text-amber-300 font-bold">&lt;wpt&gt;</code> נפרדות (נקודות ציון עצמאיות) משמשות כמחלקות מקטעים.
+        </div>
+        <span id="gpx-rule-badge" class="rounded-full bg-slate-800 border border-slate-700 px-2.5 py-1 text-slate-200 num">ממתין לקובץ GPX</span>
+      </div>
+
+      <!-- GPX Summary KPIs -->
+      <div class="grid grid-cols-2 gap-3 sm:grid-cols-5">
+        <div class="rounded-2xl bg-white border border-slate-200 p-4 shadow-sm">
+          <div class="text-xs font-medium text-slate-500">קובץ GPX</div>
+          <div id="gpx-name" class="mt-1 text-sm font-bold text-slate-900 truncate">לא נטען קובץ</div>
+        </div>
+        <div class="rounded-2xl bg-white border border-slate-200 p-4 shadow-sm">
+          <div class="text-xs font-medium text-slate-500">מרחק מסלול</div>
+          <div id="gpx-dist" class="mt-1 text-xl font-extrabold text-emerald-700 num">0.0 ק"מ</div>
+        </div>
+        <div class="rounded-2xl bg-white border border-slate-200 p-4 shadow-sm">
+          <div class="text-xs font-medium text-slate-500">טיפוס / ירידה</div>
+          <div id="gpx-elev" class="mt-1 text-lg font-extrabold text-amber-600 num">+0 / -0 מ'</div>
+        </div>
+        <div class="rounded-2xl bg-white border border-slate-200 p-4 shadow-sm">
+          <div class="text-xs font-medium text-slate-500">נקודות חלוקה (&lt;wpt&gt;)</div>
+          <div id="gpx-wpt-count" class="mt-1 text-xl font-extrabold text-sky-700 num">0</div>
+        </div>
+        <div class="col-span-2 sm:col-span-1 rounded-2xl bg-white border border-slate-200 p-4 shadow-sm">
+          <div class="text-xs font-medium text-slate-500">נקודות קו (trkpt/rtept)</div>
+          <div id="gpx-points-count" class="mt-1 text-xl font-extrabold text-slate-800 num">0</div>
+        </div>
+      </div>
+
+      <!-- Map Container -->
+      <div class="overflow-hidden rounded-2xl border border-slate-300 bg-white shadow-sm">
+        <div id="map"></div>
+      </div>
+
+      <!-- Elevation Profile SVG -->
+      <div class="rounded-2xl bg-white border border-slate-200 shadow-sm p-4">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
+          <h3 class="text-sm font-bold text-slate-900">פרופיל גובה וסימון נקודות ציון (&lt;wpt&gt;)</h3>
+          <span id="elev-profile-meta" class="text-xs text-slate-500 num">טען קובץ GPX עם נתוני גובה (&lt;ele&gt;)</span>
+        </div>
+        <svg id="elevation-svg" viewBox="0 0 1000 190" class="w-full h-44 rounded-xl bg-slate-50 border border-slate-200"></svg>
+      </div>
+
+      <!-- Waypoints (<wpt>) Table -->
+      <div class="rounded-2xl bg-white border border-slate-200 shadow-sm overflow-hidden">
+        <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 px-5 py-3.5 bg-slate-50">
+          <div>
+            <h3 class="text-sm font-bold text-slate-900">נקודות ציון נפרדות (&lt;wpt&gt;) לחלוקת מקטעים</h3>
+            <p class="text-xs text-slate-500">ממוינות לפי היטל הקילומטראז' המצטבר על קו המסלול. ניתן להסיר נקודה ספציפית ולסנכרן מחדש.</p>
+          </div>
+          <button type="button" onclick="syncSegmentsFromWaypoints(true)" class="rounded-xl bg-amber-500 hover:bg-amber-400 px-3 py-1.5 text-xs font-bold text-slate-950 transition">
+            ↻ סנכרן מקטעים מ-&lt;wpt&gt;
+          </button>
+        </div>
+        <div class="table-scroll overflow-x-auto">
+          <table class="w-full min-w-[680px] text-right text-sm">
+            <thead class="bg-slate-100 text-xs font-bold text-slate-700 border-b border-slate-200">
+              <tr>
+                <th class="px-3 py-2.5 w-14 text-center">#</th>
+                <th class="px-3 py-2.5">שם נקודה</th>
+                <th class="px-3 py-2.5">תיאור</th>
+                <th class="px-3 py-2.5 text-center">ק"מ מצטבר</th>
+                <th class="px-3 py-2.5 text-center">גובה (מ')</th>
+                <th class="px-3 py-2.5 text-center">מרחק מהקו</th>
+                <th class="px-3 py-2.5 w-20 text-center">הסרה</th>
+              </tr>
+            </thead>
+            <tbody id="waypoints-tbody" class="divide-y divide-slate-200">
+              <tr><td colspan="7" class="px-4 py-6 text-center text-slate-500">לא זוהו נקודות &lt;wpt&gt; נפרדות בקובץ GPX.</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================== TAB 2: SEGMENTS ===================== -->
+    <section id="tab-segments" class="tab-panel hidden space-y-4">
+      <div class="grid grid-cols-2 gap-3 sm:grid-cols-4">
+        <div class="rounded-2xl bg-white border border-slate-200 p-4 shadow-sm">
+          <div class="text-xs font-medium text-slate-500">סה"כ מרחק</div>
+          <div id="seg-sum-dist" class="mt-1 text-2xl font-extrabold text-emerald-700 num">0.0 ק"מ</div>
+        </div>
+        <div class="rounded-2xl bg-white border border-slate-200 p-4 shadow-sm">
+          <div class="text-xs font-medium text-slate-500">זמן משוער כולל</div>
+          <div id="seg-sum-time" class="mt-1 text-2xl font-extrabold text-slate-800 num">0.0 ש'</div>
+        </div>
+        <div class="rounded-2xl bg-white border border-slate-200 p-4 shadow-sm">
+          <div class="text-xs font-medium text-slate-500">סה"כ צריכת מים</div>
+          <div id="seg-sum-water-need" class="mt-1 text-2xl font-extrabold text-sky-700 num">0.0 ל'</div>
+        </div>
+        <div class="rounded-2xl bg-white border border-slate-200 p-4 shadow-sm">
+          <div class="text-xs font-medium text-slate-500">סה"כ איסוף מים / מזון</div>
+          <div id="seg-sum-pickups" class="mt-1 text-lg font-extrabold text-amber-600 num">0.0 ל' / 0 ג'</div>
+        </div>
+      </div>
+
+      <div class="rounded-2xl bg-white border border-slate-200 shadow-sm overflow-hidden">
+        <div class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 px-5 py-4 bg-slate-50">
+          <div>
+            <h2 class="text-base font-bold text-slate-900">טבלת מקטעים (Segments)</h2>
+            <p class="text-xs text-slate-500">מתעדכנת אוטומטית מנקודות הציון (&lt;wpt&gt;) שבקובץ ה-GPX, וניתנת לעריכה מלאה.</p>
+          </div>
+          <div class="flex flex-wrap items-center gap-2">
+            <button type="button" onclick="syncSegmentsFromWaypoints(true)" class="rounded-xl bg-amber-500 hover:bg-amber-400 px-3.5 py-2 text-xs font-bold text-slate-950 transition">
+              ↻ סנכרן מ-&lt;wpt&gt;
+            </button>
+            <button type="button" onclick="addSegment()" class="rounded-xl bg-emerald-600 hover:bg-emerald-500 px-4 py-2 text-xs font-bold text-white shadow-sm transition">
+              + הו
